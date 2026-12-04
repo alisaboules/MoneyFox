@@ -13,11 +13,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-      
+
 server:
   port: ${PORT:8080}
 
 telegram:
   bot-name: ${TELEGRAM_BOT_NAME}
   token: ${TELEGRAM_BOT_TOKEN}
-  
