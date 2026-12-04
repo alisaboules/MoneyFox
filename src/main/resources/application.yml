@@ -5,9 +5,19 @@ spring:
   profiles:
     default: local
 
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 1
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+      
 server:
   port: ${PORT:8080}
 
 telegram:
   bot-name: ${TELEGRAM_BOT_NAME}
   token: ${TELEGRAM_BOT_TOKEN}
+  
