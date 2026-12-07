@@ -7,6 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -120,5 +122,33 @@ public class ExpenseService {
     expenseRepository.delete(expense.get());
 
     return true;
+  }
+
+  @Transactional(readOnly = true)
+  public List<Expense> getHistory(Long telegramId) {
+
+    TelegramUser user = userService.getUser(telegramId);
+
+    return expenseRepository
+        .findAllByUser_IdOrderByCreatedAtDesc(
+            user.getId());
+  }
+
+  @Transactional(readOnly = true)
+  public List<Expense> getExpensesByPeriod(
+      Long telegramId,
+      LocalDateTime start,
+      LocalDateTime end) {
+
+    if (start == null || end == null || !start.isBefore(end)) {
+      throw new IllegalArgumentException(
+          "Некорректный период расходов");
+    }
+
+    TelegramUser user = userService.getUser(telegramId);
+
+    return expenseRepository
+        .findAllByUser_IdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+            user.getId(), start, end);
   }
 }
