@@ -31,3 +31,17 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Maven
+target/
+
+# IDE
+.idea/
+*.iml
+
+# Environment files
+.env
+.env.*
+
+# Logs
+*.log
