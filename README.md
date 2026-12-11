@@ -78,34 +78,74 @@ Telegram-бот для учёта личных расходов. Записыв�
 
 ## Запуск
 
+### Требования
+
+- JDK 21
+- Maven
+- PostgreSQL
+
 ### 1. Создайте бота
 
-Откройте [@BotFather](https://t.me/BotFather), отправьте `/newbot` и получите токен Telegram-бота.
+Откройте в Telegram [@BotFather](https://t.me/BotFather), отправьте `/newbot` и получите токен.
 
-### 2. Настройте переменные окружения
+### 2. Создайте базу данных
 
-Создайте файл `.env` или настройте переменные окружения в IDE:
+Создайте в PostgreSQL базу `moneyfox` и пользователя для неё. Таблицы создаются автоматически при первом запуске (миграции Flyway).
 
-```env
-BOT_TOKEN=your_telegram_bot_token
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/moneyfox
-SPRING_DATASOURCE_USERNAME=your_username
-SPRING_DATASOURCE_PASSWORD=your_password
+### 3. Задайте переменные окружения
+
+| Переменная | Назначение | По умолчанию |
+|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | токен бота от BotFather | — (обязательно) |
+| `TELEGRAM_BOT_NAME` | имя бота | — (обязательно) |
+| `DB_URL` | адрес базы данных | `jdbc:postgresql://localhost:5432/moneyfox` |
+| `DB_USERNAME` | пользователь БД | `postgres` |
+| `DB_PASSWORD` | пароль БД | — (обязательно) |
+| `PORT` | порт веб-сервера | `8080` |
+
+Пример файла `.env`:
+
+```dotenv
+TELEGRAM_BOT_NAME=MoneyFoxApp
+TELEGRAM_BOT_TOKEN=
+DB_URL=jdbc:postgresql://localhost:5432/moneyfox
+DB_USERNAME=moneyfox_user
+DB_PASSWORD=
 ```
 
-Также создайте базу данных PostgreSQL с именем `moneyfox`.
+Spring Boot сам не читает `.env`, поэтому загрузите переменные в окружение:
 
-### 3. Запустите приложение
+- **IDE:** добавьте их в Run Configuration (в IntelliJ IDEA можно подключить файл плагином EnvFile)
+- **Linux / macOS:**
+  ```bash
+  set -a; source .env; set +a
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  Get-Content .env | ForEach-Object {
+    if ($_ -match '^\s*([^#=\s]+)\s*=\s*(.*)$') { Set-Item -Path "Env:$($matches[1])" -Value $matches[2] }
+  }
+  ```
 
-Через Maven:
+По умолчанию активен профиль `local` (`application-local.yml`): подключение к локальной БД, вывод SQL в консоль. Другой профиль включается переменной `SPRING_PROFILES_ACTIVE`.
+
+Необязательная настройка — адрес API курсов валют (по умолчанию `https://api.frankfurter.dev/v2`):
+
+```yaml
+currency:
+  api:
+    url: https://api.frankfurter.dev/v2
+```
+
+### 4. Запустите
+
+В той же консоли, где загружены переменные:
 
 ```bash
 mvn spring-boot:run
 ```
 
-Или запустите класс `MoneyfoxApplication` из IDE.
-
-После запуска найдите бота в Telegram и отправьте `/start`.
+Или запустите класс `MoneyfoxApplication` из IDE. Затем найдите бота в Telegram и отправьте `/start`.
 
 ## Структура проекта
 
@@ -147,7 +187,7 @@ moneyfox/
     │   │   │   ├── UserRepository.java
     │   │   │   └── UserService.java
     │   │   │
-    │   │   └── MoneyFoxApplication.java
+    │   │   └── MoneyfoxApplication.java
     │   │
     │   └── resources/
     │
@@ -186,7 +226,7 @@ moneyfox/
 - **StatsPeriodTest** — проверка определения временных периодов для статистики: сегодня, неделя, месяц и год.
 - **ExpenseServiceTest** — проверка бизнес-логики работы с расходами: добавление, получение и удаление операций.
 - **ExpenseStatisticsServiceTest** — проверка расчёта статистики: общая сумма расходов, количество операций и распределение по категориям.
-- **CurrencyServiceTest** — проверка получения и обработки курсов валют, конвертации денежных сумм, кеширования и обработки ошибок внешнего API.
+- **MoneyfoxApplicationTests** — проверка запуска контекста Spring Boot.
 
 Для проверки сервиса курсов используется локальный HTTP-сервер вместо реального API, что позволяет тестировать ответы сервиса без зависимости от внешнего подключения.
 
