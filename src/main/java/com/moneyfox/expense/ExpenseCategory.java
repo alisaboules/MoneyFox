@@ -1,7 +1,6 @@
 package com.moneyfox.expense;
 
 public enum ExpenseCategory {
-
   GROCERIES("Продукты"),
   CAFE("Кафе и рестораны"),
   TRANSPORT("Транспорт"),

@@ -1,13 +1,12 @@
 package com.moneyfox.expense;
 
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
 
 @Service
 public class ExpenseStatisticsService {
@@ -18,13 +17,9 @@ public class ExpenseStatisticsService {
     this.expenseService = expenseService;
   }
 
-  public ExpenseStatistics getStatistics(
-      Long telegramId,
-      LocalDateTime start,
-      LocalDateTime end) {
+  public ExpenseStatistics getStatistics(Long telegramId, LocalDateTime start, LocalDateTime end) {
 
-    List<Expense> expenses = expenseService.getExpensesByPeriod(
-        telegramId, start, end);
+    List<Expense> expenses = expenseService.getExpensesByPeriod(telegramId, start, end);
 
     BigDecimal totalAmount = BigDecimal.ZERO;
 
@@ -37,10 +32,7 @@ public class ExpenseStatisticsService {
 
       totalAmount = totalAmount.add(amount);
 
-      amountsByCategory.merge(
-          expense.getCategory(),
-          amount,
-          BigDecimal::add);
+      amountsByCategory.merge(expense.getCategory(), amount, BigDecimal::add);
     }
 
     for (Map.Entry<ExpenseCategory, BigDecimal> entry : amountsByCategory.entrySet()) {
@@ -48,13 +40,14 @@ public class ExpenseStatisticsService {
       BigDecimal percentage = BigDecimal.ZERO;
 
       if (totalAmount.signum() > 0) {
-        percentage = entry.getValue()
-            .multiply(BigDecimal.valueOf(100))
-            .divide(totalAmount, 2, RoundingMode.HALF_UP);
+        percentage =
+            entry
+                .getValue()
+                .multiply(BigDecimal.valueOf(100))
+                .divide(totalAmount, 2, RoundingMode.HALF_UP);
       }
 
-      percentagesByCategory.put(
-          entry.getKey(), percentage);
+      percentagesByCategory.put(entry.getKey(), percentage);
     }
 
     return new ExpenseStatistics(

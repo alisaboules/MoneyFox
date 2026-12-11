@@ -7,30 +7,29 @@ import java.util.regex.Pattern;
 
 public final class AmountParser {
 
-  public record ParsedAmount(BigDecimal amount, String currency) {
-  }
+  public record ParsedAmount(BigDecimal amount, String currency) {}
 
   private static final String DEFAULT_CURRENCY = "RUB";
 
   private static final int MAX_INTEGER_DIGITS = 13;
 
-  private static final Pattern PATTERN = Pattern.compile("^(\\d+(?:[.,]\\d+)?)\\s*([A-Za-z]{3}|[₽$€])?$");
+  private static final Pattern PATTERN =
+      Pattern.compile("^(\\d+(?:[.,]\\d+)?)\\s*([A-Za-z]{3}|[₽$€])?$");
 
-  private AmountParser() {
-  }
+  private AmountParser() {}
 
   public static ParsedAmount parse(String input) {
 
-    String text = input == null
-        ? ""
-        : input.replace('\u00A0', ' ')
-            .trim()
-            .replaceAll("(?<=\\d)\\s+(?=\\d)", "");
+    String text =
+        input == null
+            ? ""
+            : input.replace('\u00A0', ' ').trim().replaceAll("(?<=\\d)\\s+(?=\\d)", "");
 
     Matcher matcher = PATTERN.matcher(text);
 
     if (!matcher.matches()) {
-      throw new IllegalArgumentException("Не удалось распознать сумму. Введите число, например: 150 или 10 USD");
+      throw new IllegalArgumentException(
+          "Не удалось распознать сумму. Введите число, например: 150 или 10 USD");
     }
 
     BigDecimal amount = new BigDecimal(matcher.group(1).replace(',', '.'));

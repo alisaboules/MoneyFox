@@ -7,5 +7,4 @@ public record ExpenseStatistics(
     BigDecimal totalAmount,
     int expenseCount,
     Map<ExpenseCategory, BigDecimal> amountsByCategory,
-    Map<ExpenseCategory, BigDecimal> percentagesByCategory) {
-}
+    Map<ExpenseCategory, BigDecimal> percentagesByCategory) {}

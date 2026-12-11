@@ -14,11 +14,9 @@ public class UserService {
 
   @Transactional
   public TelegramUser registerUser(
-      Long telegramId,
-      String username,
-      String firstName,
-      String lastName) {
-    return userRepository.findByTelegramId(telegramId)
+      Long telegramId, String username, String firstName, String lastName) {
+    return userRepository
+        .findByTelegramId(telegramId)
         .map(user -> {
           user.setUsername(username);
           user.setFirstName(firstName);
@@ -27,11 +25,7 @@ public class UserService {
           return userRepository.save(user);
         })
         .orElseGet(() -> {
-          TelegramUser newUser = new TelegramUser(
-              telegramId,
-              username,
-              firstName,
-              lastName);
+          TelegramUser newUser = new TelegramUser(telegramId, username, firstName, lastName);
 
           return userRepository.save(newUser);
         });
@@ -39,8 +33,8 @@ public class UserService {
 
   @Transactional(readOnly = true)
   public TelegramUser getUser(Long telegramId) {
-    return userRepository.findByTelegramId(telegramId)
-        .orElseThrow(() -> new IllegalArgumentException(
-            "Пользователь не найден: " + telegramId));
+    return userRepository
+        .findByTelegramId(telegramId)
+        .orElseThrow(() -> new IllegalArgumentException("Пользователь не найден: " + telegramId));
   }
 }

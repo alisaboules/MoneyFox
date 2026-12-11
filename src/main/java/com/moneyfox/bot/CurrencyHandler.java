@@ -1,12 +1,10 @@
 package com.moneyfox.bot;
 
+import com.moneyfox.currency.CurrencyService;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
-
 import org.springframework.stereotype.Component;
-
-import com.moneyfox.currency.CurrencyService;
 
 @Component
 class CurrencyHandler {
@@ -23,9 +21,8 @@ class CurrencyHandler {
 
   void rate(Long chatId, List<String> args) {
 
-    List<String> currencies = args.isEmpty()
-        ? DEFAULT_RATE_CURRENCIES
-        : List.of(args.get(0).toUpperCase(Locale.ROOT));
+    List<String> currencies =
+        args.isEmpty() ? DEFAULT_RATE_CURRENCIES : List.of(args.get(0).toUpperCase(Locale.ROOT));
 
     StringBuilder text = new StringBuilder("💱 <b>Курсы валют</b>\n\n");
 
@@ -38,8 +35,11 @@ class CurrencyHandler {
 
       BigDecimal rate = currencyService.getRate(currency, CurrencyService.RUB);
 
-      text.append("1 ").append(currency).append(" = ")
-          .append(MessageFormatter.rate(rate)).append(" ₽\n");
+      text.append("1 ")
+          .append(currency)
+          .append(" = ")
+          .append(MessageFormatter.rate(rate))
+          .append(" ₽\n");
     }
 
     text.append("\nИсточник: Frankfurter (frankfurter.dev)");
@@ -49,9 +49,10 @@ class CurrencyHandler {
 
   void convert(Long chatId, List<String> args) {
 
-    String usage = "Формат: /convert <i>сумма</i> <i>валюта</i> [<i>в какую</i>]\n"
-        + "Например: /convert 100 USD или /convert 100 USD EUR\n"
-        + "Если вторая валюта не указана, конвертирую в рубли.";
+    String usage =
+        "Формат: /convert <i>сумма</i> <i>валюта</i> [<i>в какую</i>]\n"
+            + "Например: /convert 100 USD или /convert 100 USD EUR\n"
+            + "Если вторая валюта не указана, конвертирую в рубли.";
 
     if (args.isEmpty()) {
       sender.sendHtml(chatId, usage, null);
@@ -65,13 +66,18 @@ class CurrencyHandler {
 
     BigDecimal result = currencyService.convert(parsed.amount(), parsed.currency(), target);
 
-    String resultText = CurrencyService.RUB.equals(target)
-        ? MessageFormatter.rub(result)
-        : MessageFormatter.money(result) + " " + target;
+    String resultText =
+        CurrencyService.RUB.equals(target)
+            ? MessageFormatter.rub(result)
+            : MessageFormatter.money(result) + " " + target;
 
     sender.sendMessage(
         chatId,
-        "💱 " + MessageFormatter.money(parsed.amount()) + " " + parsed.currency()
-            + " = " + resultText);
+        "💱 "
+            + MessageFormatter.money(parsed.amount())
+            + " "
+            + parsed.currency()
+            + " = "
+            + resultText);
   }
 }

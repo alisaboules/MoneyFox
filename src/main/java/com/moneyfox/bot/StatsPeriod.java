@@ -7,7 +7,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 
 public enum StatsPeriod {
-
   TODAY("Сегодня"),
   WEEK("Неделя"),
   MONTH("Месяц"),

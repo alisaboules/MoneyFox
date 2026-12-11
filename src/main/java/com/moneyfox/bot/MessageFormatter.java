@@ -3,7 +3,6 @@ package com.moneyfox.bot;
 import com.moneyfox.expense.Expense;
 import com.moneyfox.expense.ExpenseCategory;
 import com.moneyfox.expense.ExpenseStatistics;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
@@ -26,18 +25,14 @@ public final class MessageFormatter {
     SYMBOLS.setDecimalSeparator(',');
   }
 
-  private MessageFormatter() {
-  }
+  private MessageFormatter() {}
 
   public static String escapeHtml(String text) {
     if (text == null) {
       return "";
     }
 
-    return text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;");
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
   }
 
   public static String money(BigDecimal value) {
@@ -59,10 +54,12 @@ public final class MessageFormatter {
   }
 
   public static String percent(BigDecimal value) {
-    return value.setScale(1, RoundingMode.HALF_UP)
-        .stripTrailingZeros()
-        .toPlainString()
-        .replace('.', ',') + "%";
+    return value
+            .setScale(1, RoundingMode.HALF_UP)
+            .stripTrailingZeros()
+            .toPlainString()
+            .replace('.', ',')
+        + "%";
   }
 
   public static String category(ExpenseCategory category) {
@@ -85,22 +82,39 @@ public final class MessageFormatter {
       return rub(expense.getAmount());
     }
 
-    return money(expense.getAmount()) + " " + expense.getCurrency()
-        + " (≈ " + rub(expense.getAmountInRub()) + ")";
+    return money(expense.getAmount())
+        + " "
+        + expense.getCurrency()
+        + " (≈ "
+        + rub(expense.getAmountInRub())
+        + ")";
   }
 
   public static String expenseAdded(Expense expense) {
     return "✅ <b>Расход успешно добавлен!</b>\n"
-        + "Название: " + escapeHtml(expense.getDescription()) + "\n"
-        + "Сумма: " + expenseAmount(expense) + "\n"
-        + "Категория: " + category(expense.getCategory()) + "\n"
-        + "ID: #" + expense.getId();
+        + "Название: "
+        + escapeHtml(expense.getDescription())
+        + "\n"
+        + "Сумма: "
+        + expenseAmount(expense)
+        + "\n"
+        + "Категория: "
+        + category(expense.getCategory())
+        + "\n"
+        + "ID: #"
+        + expense.getId();
   }
 
   public static String expenseLine(Expense expense) {
-    return "<b>#" + expense.getId() + "</b> · "
-        + DATE_TIME.format(expense.getCreatedAt()) + "\n"
-        + escapeHtml(expense.getDescription()) + " — " + expenseAmount(expense) + "\n"
+    return "<b>#"
+        + expense.getId()
+        + "</b> · "
+        + DATE_TIME.format(expense.getCreatedAt())
+        + "\n"
+        + escapeHtml(expense.getDescription())
+        + " — "
+        + expenseAmount(expense)
+        + "\n"
         + category(expense.getCategory());
   }
 
@@ -131,30 +145,40 @@ public final class MessageFormatter {
   }
 
   public static String statistics(
-      StatsPeriod period,
-      LocalDate today,
-      ExpenseStatistics statistics) {
+      StatsPeriod period, LocalDate today, ExpenseStatistics statistics) {
 
     StringBuilder text = new StringBuilder();
 
-    text.append("📊 <b>Статистика: ").append(period.getLabel()).append("</b>\n")
-        .append(period.describe(today)).append("\n\n");
+    text.append("📊 <b>Статистика: ")
+        .append(period.getLabel())
+        .append("</b>\n")
+        .append(period.describe(today))
+        .append("\n\n");
 
     if (statistics.expenseCount() == 0) {
       return text.append("За этот период расходов нет 🦊").toString();
     }
 
-    text.append("Всего потрачено: <b>").append(rub(statistics.totalAmount())).append("</b>\n")
-        .append("Операций: ").append(statistics.expenseCount()).append("\n\n");
+    text.append("Всего потрачено: <b>")
+        .append(rub(statistics.totalAmount()))
+        .append("</b>\n")
+        .append("Операций: ")
+        .append(statistics.expenseCount())
+        .append("\n\n");
 
     statistics.amountsByCategory().entrySet().stream()
         .sorted(Map.Entry.<ExpenseCategory, BigDecimal>comparingByValue().reversed())
-        .forEach(entry -> text
-            .append(category(entry.getKey())).append(" — ")
-            .append(rub(entry.getValue())).append(" (")
-            .append(percent(statistics.percentagesByCategory()
-                .getOrDefault(entry.getKey(), BigDecimal.ZERO)))
-            .append(")\n"));
+        .forEach(entry ->
+            text.append(category(entry.getKey()))
+                .append(" — ")
+                .append(rub(entry.getValue()))
+                .append(" (")
+                .append(
+                    percent(
+                        statistics
+                            .percentagesByCategory()
+                            .getOrDefault(entry.getKey(), BigDecimal.ZERO)))
+                .append(")\n"));
 
     return text.toString().stripTrailing();
   }

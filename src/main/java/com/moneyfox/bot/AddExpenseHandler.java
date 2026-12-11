@@ -1,9 +1,12 @@
 package com.moneyfox.bot;
 
+import com.moneyfox.currency.CurrencyService;
+import com.moneyfox.expense.Expense;
+import com.moneyfox.expense.ExpenseCategory;
+import com.moneyfox.expense.ExpenseService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -11,152 +14,155 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMa
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardRow;
 
-import com.moneyfox.currency.CurrencyService;
-import com.moneyfox.expense.Expense;
-import com.moneyfox.expense.ExpenseCategory;
-import com.moneyfox.expense.ExpenseService;
-
 @Component
 class AddExpenseHandler {
 
-    static final String CALLBACK_PREFIX = "cat:";
+  static final String CALLBACK_PREFIX = "cat:";
 
-    private static final Logger logger = LoggerFactory.getLogger(AddExpenseHandler.class);
+  private static final Logger logger = LoggerFactory.getLogger(AddExpenseHandler.class);
 
-    private static final int MAX_DESCRIPTION_LENGTH = 255;
+  private static final int MAX_DESCRIPTION_LENGTH = 255;
 
-    private final ConversationStore conversations;
-    private final TelegramSender sender;
-    private final ExpenseService expenseService;
-    private final CurrencyService currencyService;
+  private final ConversationStore conversations;
+  private final TelegramSender sender;
+  private final ExpenseService expenseService;
+  private final CurrencyService currencyService;
 
-    AddExpenseHandler(
-            ConversationStore conversations,
-            TelegramSender sender,
-            ExpenseService expenseService,
-            CurrencyService currencyService) {
-        this.conversations = conversations;
-        this.sender = sender;
-        this.expenseService = expenseService;
-        this.currencyService = currencyService;
+  AddExpenseHandler(
+      ConversationStore conversations,
+      TelegramSender sender,
+      ExpenseService expenseService,
+      CurrencyService currencyService) {
+    this.conversations = conversations;
+    this.sender = sender;
+    this.expenseService = expenseService;
+    this.currencyService = currencyService;
+  }
+
+  void start(Long chatId, Long telegramId) {
+    conversations.start(telegramId, Conversation.Step.WAITING_DESCRIPTION);
+    sender.sendMessage(chatId, "Введите название покупки:");
+  }
+
+  void onDescription(Long chatId, Conversation conversation, String text) {
+
+    if (text.length() > MAX_DESCRIPTION_LENGTH) {
+      sender.sendMessage(
+          chatId,
+          "⚠️ Название слишком длинное (максимум "
+              + MAX_DESCRIPTION_LENGTH
+              + " символов). Введите покороче:");
+      return;
     }
 
-    void start(Long chatId, Long telegramId) {
-        conversations.start(telegramId, Conversation.Step.WAITING_DESCRIPTION);
-        sender.sendMessage(chatId, "Введите название покупки:");
+    conversation.description = text;
+    conversation.step = Conversation.Step.WAITING_AMOUNT;
+
+    sender.sendMessage(chatId, "Введите сумму расхода: ");
+  }
+
+  void onAmount(Long chatId, Conversation conversation, String text) {
+
+    AmountParser.ParsedAmount parsed = AmountParser.parse(text);
+
+    BigDecimal amountInRub;
+    String conversionNote = "";
+
+    if (CurrencyService.RUB.equals(parsed.currency())) {
+      amountInRub = parsed.amount();
+    } else {
+      amountInRub = currencyService.convertToRub(parsed.amount(), parsed.currency());
+
+      BigDecimal rate = currencyService.getRate(parsed.currency(), CurrencyService.RUB);
+
+      conversionNote =
+          "💱 "
+              + MessageFormatter.money(parsed.amount())
+              + " "
+              + parsed.currency()
+              + " ≈ "
+              + MessageFormatter.rub(amountInRub)
+              + " (курс "
+              + MessageFormatter.rate(rate)
+              + ")\n\n";
     }
 
-    void onDescription(Long chatId, Conversation conversation, String text) {
+    conversation.amount = parsed.amount();
+    conversation.currency = parsed.currency();
+    conversation.amountInRub = amountInRub;
+    conversation.step = Conversation.Step.WAITING_CATEGORY;
 
-        if (text.length() > MAX_DESCRIPTION_LENGTH) {
-            sender.sendMessage(
-                    chatId,
-                    "⚠️ Название слишком длинное (максимум "
-                            + MAX_DESCRIPTION_LENGTH + " символов). Введите покороче:");
-            return;
-        }
+    sender.sendHtml(chatId, conversionNote + "Выберите категорию расхода:", categoryKeyboard());
+  }
 
-        conversation.description = text;
-        conversation.step = Conversation.Step.WAITING_AMOUNT;
+  void onCategoryChosen(Long chatId, Long telegramId, Integer messageId, String categoryName) {
 
-        sender.sendMessage(chatId, "Введите сумму расхода: ");
+    ExpenseCategory category;
+
+    try {
+      category = ExpenseCategory.valueOf(categoryName);
+    } catch (IllegalArgumentException exception) {
+      logger.warn("Неизвестная категория в callback: {}", categoryName);
+      return;
     }
 
-    void onAmount(Long chatId, Conversation conversation, String text) {
+    Conversation conversation = conversations.get(telegramId);
 
-        AmountParser.ParsedAmount parsed = AmountParser.parse(text);
+    if (conversation == null
+        || conversation.step != Conversation.Step.WAITING_CATEGORY
+        || !conversations.take(telegramId, conversation)) {
 
-        BigDecimal amountInRub;
-        String conversionNote = "";
-
-        if (CurrencyService.RUB.equals(parsed.currency())) {
-            amountInRub = parsed.amount();
-        } else {
-            amountInRub = currencyService.convertToRub(parsed.amount(), parsed.currency());
-
-            BigDecimal rate = currencyService.getRate(parsed.currency(), CurrencyService.RUB);
-
-            conversionNote = "💱 " + MessageFormatter.money(parsed.amount()) + " "
-                    + parsed.currency() + " ≈ " + MessageFormatter.rub(amountInRub)
-                    + " (курс " + MessageFormatter.rate(rate) + ")\n\n";
-        }
-
-        conversation.amount = parsed.amount();
-        conversation.currency = parsed.currency();
-        conversation.amountInRub = amountInRub;
-        conversation.step = Conversation.Step.WAITING_CATEGORY;
-
-        sender.sendHtml(chatId, conversionNote + "Выберите категорию расхода:", categoryKeyboard());
+      sender.sendMessage(
+          chatId, "Эта операция уже неактуальна. Чтобы добавить расход, напишите /add");
+      return;
     }
 
-    void onCategoryChosen(
-            Long chatId,
-            Long telegramId,
-            Integer messageId,
-            String categoryName) {
+    Expense expense;
 
-        ExpenseCategory category;
+    try {
+      expense =
+          expenseService.addExpense(
+              telegramId,
+              conversation.description,
+              conversation.amount,
+              conversation.currency,
+              conversation.amountInRub,
+              category);
 
-        try {
-            category = ExpenseCategory.valueOf(categoryName);
-        } catch (IllegalArgumentException exception) {
-            logger.warn("Неизвестная категория в callback: {}", categoryName);
-            return;
-        }
-
-        Conversation conversation = conversations.get(telegramId);
-
-        if (conversation == null
-                || conversation.step != Conversation.Step.WAITING_CATEGORY
-                || !conversations.take(telegramId, conversation)) {
-
-            sender.sendMessage(chatId,"Эта операция уже неактуальна. Чтобы добавить расход, напишите /add");
-            return;
-        }
-
-        Expense expense;
-
-        try {
-            expense = expenseService.addExpense(
-                    telegramId,
-                    conversation.description,
-                    conversation.amount,
-                    conversation.currency,
-                    conversation.amountInRub,
-                    category);
-
-        } catch (RuntimeException exception) {
-            conversations.put(telegramId, conversation);
-            throw exception;
-        }
-
-        sender.editMessage(chatId, messageId, "Категория: " + MessageFormatter.category(category), null);
-
-        sender.sendHtml(chatId, MessageFormatter.expenseAdded(expense), null);
+    } catch (RuntimeException exception) {
+      conversations.put(telegramId, conversation);
+      throw exception;
     }
 
-    private InlineKeyboardMarkup categoryKeyboard() {
+    sender.editMessage(
+        chatId, messageId, "Категория: " + MessageFormatter.category(category), null);
 
-        List<InlineKeyboardRow> rows = new ArrayList<>();
-        InlineKeyboardRow currentRow = new InlineKeyboardRow();
+    sender.sendHtml(chatId, MessageFormatter.expenseAdded(expense), null);
+  }
 
-        for (ExpenseCategory category : ExpenseCategory.values()) {
+  private InlineKeyboardMarkup categoryKeyboard() {
 
-            currentRow.add(InlineKeyboardButton.builder()
-                    .text(MessageFormatter.category(category))
-                    .callbackData(CALLBACK_PREFIX + category.name())
-                    .build());
+    List<InlineKeyboardRow> rows = new ArrayList<>();
+    InlineKeyboardRow currentRow = new InlineKeyboardRow();
 
-            if (currentRow.size() == 2) {
-                rows.add(currentRow);
-                currentRow = new InlineKeyboardRow();
-            }
-        }
+    for (ExpenseCategory category : ExpenseCategory.values()) {
 
-        if (!currentRow.isEmpty()) {
-            rows.add(currentRow);
-        }
+      currentRow.add(
+          InlineKeyboardButton.builder()
+              .text(MessageFormatter.category(category))
+              .callbackData(CALLBACK_PREFIX + category.name())
+              .build());
 
-        return InlineKeyboardMarkup.builder().keyboard(rows).build();
+      if (currentRow.size() == 2) {
+        rows.add(currentRow);
+        currentRow = new InlineKeyboardRow();
+      }
     }
+
+    if (!currentRow.isEmpty()) {
+      rows.add(currentRow);
+    }
+
+    return InlineKeyboardMarkup.builder().keyboard(rows).build();
+  }
 }

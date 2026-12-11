@@ -25,48 +25,42 @@ class TelegramSender {
 
   void sendMessage(Long chatId, String text) {
 
-    SendMessage message = SendMessage.builder()
-        .chatId(chatId.toString())
-        .text(text)
-        .build();
+    SendMessage message = SendMessage.builder().chatId(chatId.toString()).text(text).build();
 
     execute(() -> telegramClient.execute(message));
   }
 
   void sendHtml(Long chatId, String text, InlineKeyboardMarkup keyboard) {
 
-    SendMessage message = SendMessage.builder()
-        .chatId(chatId.toString())
-        .text(text)
-        .parseMode("HTML")
-        .replyMarkup(keyboard)
-        .build();
+    SendMessage message =
+        SendMessage.builder()
+            .chatId(chatId.toString())
+            .text(text)
+            .parseMode("HTML")
+            .replyMarkup(keyboard)
+            .build();
 
     execute(() -> telegramClient.execute(message));
   }
 
-  void editMessage(
-      Long chatId,
-      Integer messageId,
-      String text,
-      InlineKeyboardMarkup keyboard) {
+  void editMessage(Long chatId, Integer messageId, String text, InlineKeyboardMarkup keyboard) {
 
-    EditMessageText message = EditMessageText.builder()
-        .chatId(chatId.toString())
-        .messageId(messageId)
-        .text(text)
-        .parseMode("HTML")
-        .replyMarkup(keyboard)
-        .build();
+    EditMessageText message =
+        EditMessageText.builder()
+            .chatId(chatId.toString())
+            .messageId(messageId)
+            .text(text)
+            .parseMode("HTML")
+            .replyMarkup(keyboard)
+            .build();
 
     execute(() -> telegramClient.execute(message));
   }
 
   void answerCallback(String callbackQueryId) {
 
-    AnswerCallbackQuery answer = AnswerCallbackQuery.builder()
-        .callbackQueryId(callbackQueryId)
-        .build();
+    AnswerCallbackQuery answer =
+        AnswerCallbackQuery.builder().callbackQueryId(callbackQueryId).build();
 
     execute(() -> telegramClient.execute(answer));
   }

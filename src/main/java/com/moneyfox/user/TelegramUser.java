@@ -26,14 +26,9 @@ public class TelegramUser {
   @Column(name = "created_at", nullable = false)
   private LocalDateTime createdAt;
 
-  public TelegramUser() {
-  }
+  public TelegramUser() {}
 
-  public TelegramUser(
-      Long telegramId,
-      String username,
-      String firstName,
-      String lastName) {
+  public TelegramUser(Long telegramId, String username, String firstName, String lastName) {
     this.telegramId = telegramId;
     this.username = username;
     this.firstName = firstName;

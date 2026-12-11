@@ -1,11 +1,9 @@
 package com.moneyfox.bot;
 
-import java.util.List;
-
-import org.springframework.stereotype.Component;
-
 import com.moneyfox.expense.Expense;
 import com.moneyfox.expense.ExpenseService;
+import java.util.List;
+import org.springframework.stereotype.Component;
 
 @Component
 class HistoryHandler {
@@ -19,9 +17,7 @@ class HistoryHandler {
   private final ExpenseService expenseService;
 
   HistoryHandler(
-      ConversationStore conversations,
-      TelegramSender sender,
-      ExpenseService expenseService) {
+      ConversationStore conversations, TelegramSender sender, ExpenseService expenseService) {
     this.conversations = conversations;
     this.sender = sender;
     this.expenseService = expenseService;
@@ -39,7 +35,8 @@ class HistoryHandler {
       }
 
       if (limit < 1 || limit > MAX_HISTORY_SIZE) {
-        throw new IllegalArgumentException("Можно показать от 1 до " + MAX_HISTORY_SIZE + " операций");
+        throw new IllegalArgumentException(
+            "Можно показать от 1 до " + MAX_HISTORY_SIZE + " операций");
       }
     }
 
@@ -88,7 +85,8 @@ class HistoryHandler {
     try {
       id = Long.parseLong(rawId.strip().replaceFirst("^#", ""));
     } catch (NumberFormatException exception) {
-      throw new IllegalArgumentException("ID должен быть числом, например: /delete 12. ID видно в /history");
+      throw new IllegalArgumentException(
+          "ID должен быть числом, например: /delete 12. ID видно в /history");
     }
 
     if (expenseService.deleteExpense(telegramId, id)) {

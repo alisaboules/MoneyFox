@@ -36,8 +36,7 @@ public class Expense {
   @Column(name = "created_at", nullable = false)
   private LocalDateTime createdAt;
 
-  protected Expense() {
-  }
+  protected Expense() {}
 
   public Expense(
       TelegramUser user,
