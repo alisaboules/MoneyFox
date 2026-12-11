@@ -13,9 +13,9 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
-import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.List;
 
 @Component
 public class MoneyFoxBot implements LongPollingUpdateConsumer {
@@ -35,11 +35,11 @@ public class MoneyFoxBot implements LongPollingUpdateConsumer {
     @Override
     public void consume(List<Update> updates) {
         for (Update update : updates) {
-            processUpdate(update);
+            handleUpdate(update);
         }
     }
 
-    private void processUpdate(Update update) {
+    private void handleUpdate(Update update) {
 
         if (!update.hasMessage() || !update.getMessage().hasText()) {
             return;
@@ -56,9 +56,7 @@ public class MoneyFoxBot implements LongPollingUpdateConsumer {
         switch (text.split("\\s+")[0].split("@")[0]) {
 
             case "/start" -> handleStart(update, chatId, telegramId);
-
             case "/help" -> handleHelp(chatId);
-
             default -> sendMessage(
                     chatId,
                     "Я пока не знаю такую команду 😔\n"
